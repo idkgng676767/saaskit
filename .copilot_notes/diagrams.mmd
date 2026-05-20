@@ -1,0 +1,47 @@
+%% Mermaid diagrams for core flows
+
+%% Auth login/signup
+sequenceDiagram
+  participant Browser
+  participant NextApp
+  participant AuthJS
+  participant DB
+  participant Email
+
+  Browser->>NextApp: POST /auth/login (credentials)
+  NextApp->>AuthJS: authorize(credentials)
+  AuthJS->>DB: find user by email
+  DB-->>AuthJS: user
+  AuthJS->>AuthJS: bcrypt.compare(password)
+  AuthJS-->>NextApp: user/session
+  NextApp->>Browser: session cookie / token
+
+%% Invite creation & acceptance
+sequenceDiagram
+  participant Admin
+  participant NextApp
+  participant OrgsService
+  participant DB
+  participant Resend
+  participant Invitee
+
+  Admin->>NextApp: POST /api/orgs/:id/invites
+  NextApp->>OrgsService: inviteMember()
+  OrgsService->>DB: upsert invite
+  OrgsService->>Resend: sendInviteEmail()
+  Resend-->>Invitee: email with invite link
+  Invitee->>NextApp: GET /invite/:token -> POST /api/invites/:token
+  NextApp->>OrgsService: acceptInvite()
+  OrgsService->>DB: create member, update invite
+
+%% Stripe webhook
+sequenceDiagram
+  participant Stripe
+  participant NextApp
+  participant Billing
+  participant DB
+
+  Stripe->>NextApp: POST /api/webhooks/stripe (payload + sig)
+  NextApp->>Billing: handleStripeWebhook(payload, sig)
+  Billing->>Stripe: constructEvent(payload, sig)
+  Billing->>DB: update subscription / sync plan/status
