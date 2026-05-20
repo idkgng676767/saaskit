@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Login — Simple UI</title>
+    <link rel="stylesheet" href="/simple-ui/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Sign in</h1>
+      <form id="login" method="post" action="/api/auth/callback/credentials">
+        <input type="hidden" name="csrfToken" id="csrfToken" />
+        <label>Email <input name="email" type="email" required /></label>
+        <label>Password <input name="password" type="password" required /></label>
+        <input type="hidden" name="callbackUrl" value="/simple-ui/dashboard.html" />
+        <button type="submit">Sign in</button>
+      </form>
+      <p id="msg"></p>
+      <p><a href="/simple-ui/signup.html">Create an account</a></p>
+    </main>
+    <script src="/simple-ui/app.js"></script>
+    <script>
+      (async function() {
+        try {
+          const token = await getCsrf();
+          document.getElementById('csrfToken').value = token || '';
+        } catch (err) {
+          document.getElementById('msg').textContent = 'Could not fetch CSRF token.';
+        }
+      })();
+    </script>
+  </body>
+</html>

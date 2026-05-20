@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Dashboard — Simple UI</title>
+    <link rel="stylesheet" href="/simple-ui/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Dashboard</h1>
+      <section id="user"></section>
+
+      <section>
+        <h2>Create org</h2>
+        <form id="create-org">
+          <label>Org name <input name="name" required /></label>
+          <button type="submit">Create</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Your orgs</h2>
+        <ul id="org-list"></ul>
+      </section>
+
+      <p><a href="/">Home</a> | <a href="/simple-ui/login.html">Sign in</a></p>
+    </main>
+
+    <script src="/simple-ui/app.js"></script>
+    <script>
+      async function refresh() {
+        const user = await getMe();
+        const userEl = document.getElementById('user');
+        if (!user) {
+          userEl.innerHTML = '<p>Not signed in. <a href="/simple-ui/login.html">Sign in</a></p>';
+          return;
+        }
+        userEl.innerHTML = `<p>Signed in as <strong>${user.email}</strong></p>`;
+
+        try {
+          const res = await getJson('/api/orgs');
+          const list = document.getElementById('org-list');
+          list.innerHTML = '';
+          (res.orgs || []).forEach((o) => {
+            const li = document.createElement('li');
+            li.innerHTML = `<strong>${o.name}</strong> — <a href="/simple-ui/team.html?orgId=${o.id}">Manage team</a>`;
+            list.appendChild(li);
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      document.getElementById('create-org').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = e.target.name.value;
+        try {
+          const data = await postJson('/api/orgs', { name });
+          location.href = `/simple-ui/team.html?orgId=${data.org.id}`;
+        } catch (err) {
+          alert(err.message || 'Create org failed');
+        }
+      });
+
+      refresh();
+    </script>
+  </body>
+</html>

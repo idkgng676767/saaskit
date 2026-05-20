@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Accept Invite — Simple UI</title>
+    <link rel="stylesheet" href="/simple-ui/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Accept Invite</h1>
+      <p id="status">Preparing...</p>
+      <p><a href="/simple-ui/login.html">Sign in</a> to accept the invite.</p>
+    </main>
+
+    <script src="/simple-ui/app.js"></script>
+    <script>
+      (async function () {
+        const token = new URLSearchParams(location.search).get('token');
+        if (!token) return document.getElementById('status').textContent = 'Missing token.';
+
+        try {
+          const me = await getMe();
+          if (!me) return document.getElementById('status').innerHTML = 'You must <a href="/simple-ui/login.html">sign in</a> before accepting.';
+
+          const res = await postJson(`/api/invites/${token}`);
+          document.getElementById('status').textContent = 'Invite accepted. Redirecting to dashboard...';
+          setTimeout(() => location.href = '/simple-ui/dashboard.html', 800);
+        } catch (err) {
+          document.getElementById('status').textContent = err.message || 'Failed to accept invite.';
+        }
+      })();
+    </script>
+  </body>
+</html>

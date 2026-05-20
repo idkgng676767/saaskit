@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sign up — Simple UI</title>
+    <link rel="stylesheet" href="/simple-ui/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Create account</h1>
+      <form id="signup-form">
+        <label>Email <input name="email" type="email" required /></label>
+        <label>Name <input name="name" type="text" /></label>
+        <label>Password <input name="password" type="password" required /></label>
+        <button type="submit">Sign up</button>
+      </form>
+      <p id="msg"></p>
+      <p><a href="/simple-ui/login.html">Already have an account? Sign in</a></p>
+    </main>
+    <script src="/simple-ui/app.js"></script>
+    <script>
+      document.getElementById('signup-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = e.target;
+        const payload = { email: f.email.value, name: f.name.value, password: f.password.value };
+        try {
+          const res = await postJson('/api/auth/signup', payload);
+          document.getElementById('msg').textContent = 'Account created — please sign in.';
+          setTimeout(() => (location.href = '/simple-ui/login.html'), 900);
+        } catch (err) {
+          document.getElementById('msg').textContent = err.message || 'Signup failed';
+        }
+      });
+    </script>
+  </body>
+</html>

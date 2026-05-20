@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Team — Simple UI</title>
+    <link rel="stylesheet" href="/simple-ui/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Team</h1>
+      <section id="org"></section>
+
+      <section>
+        <h2>Invite member</h2>
+        <form id="invite-form">
+          <label>Email <input name="email" type="email" required /></label>
+          <label>Role <select name="role"><option value="MEMBER">Member</option><option value="ADMIN">Admin</option></select></label>
+          <button type="submit">Send invite</button>
+        </form>
+        <p id="invite-msg"></p>
+      </section>
+
+      <section>
+        <h2>Members</h2>
+        <ul id="members"></ul>
+      </section>
+
+      <p><a href="/simple-ui/dashboard.html">Back</a></p>
+    </main>
+
+    <script src="/simple-ui/app.js"></script>
+    <script>
+      const orgId = new URLSearchParams(location.search).get('orgId');
+      if (!orgId) {
+        document.getElementById('org').innerHTML = '<p>No org selected.</p>';
+      }
+
+      async function load() {
+        try {
+          const me = await getMe();
+          if (!me) return document.getElementById('org').innerHTML = '<p>Please sign in.</p>';
+
+          const orgList = await getJson('/api/orgs');
+          const org = (orgList.orgs || []).find(o => o.id === orgId);
+          document.getElementById('org').innerHTML = `<h2>${org?.name || 'Organization'}</h2>`;
+
+          const membersResp = await getJson(`/api/orgs/${orgId}/members`);
+          const list = document.getElementById('members');
+          list.innerHTML = '';
+          (membersResp.members || []).forEach(m => {
+            const li = document.createElement('li');
+            li.innerHTML = `${m.user.name || m.user.email} — ${m.role} <button data-userid="${m.user.id}" class="demote">Toggle Role</button> <button data-userid="${m.user.id}" class="remove">Remove</button>`;
+            list.appendChild(li);
+          });
+
+          // delegate actions
+          document.getElementById('members').addEventListener('click', async (ev) => {
+            if (ev.target.matches('.demote')) {
+              const userId = ev.target.dataset.userid;
+              const newRole = prompt('Enter new role (OWNER|ADMIN|MEMBER)', 'MEMBER');
+              if (!newRole) return;
+              await patchJson(`/api/orgs/${orgId}/members`, { userId, role: newRole });
+              load();
+            }
+            if (ev.target.matches('.remove')) {
+              const userId = ev.target.dataset.userid;
+              if (!confirm('Remove member?')) return;
+              await delJson(`/api/orgs/${orgId}/members`, { userId });
+              load();
+            }
+          });
+
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      document.getElementById('invite-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = e.target.email.value;
+        const role = e.target.role.value;
+        try {
+          await postJson(`/api/orgs/${orgId}/invites`, { email, role });
+          document.getElementById('invite-msg').textContent = 'Invite sent.';
+        } catch (err) {
+          document.getElementById('invite-msg').textContent = err.message || 'Invite failed';
+        }
+      });
+
+      load();
+    </script>
+  </body>
+</html>
